@@ -1,0 +1,122 @@
+{
+  "AAPL": {
+    "ann_vol": 0.3167,
+    "best_day": 0.1426,
+    "daily_excess_kurtosis": 6.503,
+    "daily_skew": -0.229,
+    "div_yield": 0.0043,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "Mega-cap single name: earnings jumps plus a real dividend (exercises q)",
+    "start": "2006-01-04",
+    "worst_day": -0.1975
+  },
+  "GLD": {
+    "ann_vol": 0.1849,
+    "best_day": 0.107,
+    "daily_excess_kurtosis": 6.625,
+    "daily_skew": -0.454,
+    "div_yield": 0.0,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "Non-equity, calmer tails - the contrast case",
+    "start": "2006-01-04",
+    "worst_day": -0.1084
+  },
+  "GME": {
+    "ann_vol": 0.8109,
+    "best_day": 0.8537,
+    "daily_excess_kurtosis": 69.989,
+    "daily_skew": 0.896,
+    "div_yield": 0.0204,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "The January 2021 squeeze - the most extreme event in the window",
+    "start": "2006-01-04",
+    "worst_day": -0.9163
+  },
+  "IWM": {
+    "ann_vol": 0.2445,
+    "best_day": 0.0875,
+    "daily_excess_kurtosis": 6.758,
+    "daily_skew": -0.508,
+    "div_yield": 0.0106,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "Small caps - different skew profile",
+    "start": "2006-01-04",
+    "worst_day": -0.1423
+  },
+  "META": {
+    "ann_vol": 0.3987,
+    "best_day": 0.2594,
+    "daily_excess_kurtosis": 20.674,
+    "daily_skew": -0.4,
+    "div_yield": 0.0045,
+    "end": "2026-08-14",
+    "n_days": 3579,
+    "role": "The -26% single day (3 Feb 2022) - a textbook real jump",
+    "start": "2012-05-21",
+    "worst_day": -0.3064
+  },
+  "NVDA": {
+    "ann_vol": 0.489,
+    "best_day": 0.2609,
+    "daily_excess_kurtosis": 8.767,
+    "daily_skew": -0.292,
+    "div_yield": 0.0013,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "Extreme realized vol and huge earnings gaps - the steamroller in real data",
+    "start": "2006-01-04",
+    "worst_day": -0.3671
+  },
+  "QQQ": {
+    "ann_vol": 0.2198,
+    "best_day": 0.1148,
+    "daily_excess_kurtosis": 7.331,
+    "daily_skew": -0.249,
+    "div_yield": 0.005,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "Tech beta - higher vol, same structural shape",
+    "start": "2006-01-04",
+    "worst_day": -0.1276
+  },
+  "SPY": {
+    "ann_vol": 0.193,
+    "best_day": 0.1356,
+    "daily_excess_kurtosis": 14.242,
+    "daily_skew": -0.301,
+    "div_yield": 0.012,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "Index benchmark. Persistent variance risk premium, strong negative skew",
+    "start": "2006-01-04",
+    "worst_day": -0.1159
+  },
+  "TLT": {
+    "ann_vol": 0.1478,
+    "best_day": 0.0725,
+    "daily_excess_kurtosis": 3.344,
+    "daily_skew": -0.006,
+    "div_yield": 0.0476,
+    "end": "2026-08-14",
+    "n_days": 5185,
+    "role": "Rates: negative equity correlation, regime shifts, meaningful q",
+    "start": "2006-01-04",
+    "worst_day": -0.069
+  },
+  "TSLA": {
+    "ann_vol": 0.5716,
+    "best_day": 0.2183,
+    "daily_excess_kurtosis": 4.749,
+    "daily_skew": -0.005,
+    "div_yield": 0.0,
+    "end": "2026-08-14",
+    "n_days": 4056,
+    "role": "Fat tails, retail-driven flow",
+    "start": "2010-06-30",
+    "worst_day": -0.2365
+  }
+}

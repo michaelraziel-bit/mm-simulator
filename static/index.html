@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Market Making Simulator</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+
+<!-- ===================== HEADER ===================== -->
+<header class="topbar">
+  <div class="wordmark"><b>MMSIM</b><span>2.0</span></div>
+  <nav class="tabs">
+    <button type="button" class="tabbtn on" data-tab="sim">SIMULATION</button>
+    <button type="button" class="tabbtn" data-tab="dist">DISTRIBUTIONS</button>
+    <button type="button" class="tabbtn" disabled title="Designed in architecture.md §13, not built">CONVERTS · PH2</button>
+  </nav>
+  <div style="flex: 1;"></div>
+  <div class="meterbar">
+    <span>ENGINE</span><b id="engineName">—</b>
+    <span class="pipe">│</span>
+    <span>RUNTIME</span><b id="runtimeMs">—</b>
+  </div>
+  <div class="statusbox">
+    <span class="dot" id="statusDot"></span>
+    <span class="txt" id="statusText">IDLE</span>
+  </div>
+  <div style="display: flex; gap: 6px;">
+    <button type="button" class="btn-run" id="runBtn">RUN</button>
+    <button type="button" class="btn-stop" id="stopBtn">STOP</button>
+  </div>
+</header>
+
+<!-- ===================== PRESETS ===================== -->
+<div class="presetbar">
+  <span class="eyebrow">PRESET</span>
+  <div style="display: flex; gap: 4px;" id="presetRow">
+    <button type="button" class="chip on" data-preset="matched">MATCHED</button>
+    <button type="button" class="chip" data-preset="steamroller">STEAMROLLER</button>
+    <button type="button" class="chip" data-preset="right_model">RIGHT MODEL</button>
+    <button type="button" class="chip" data-preset="real_world">REAL WORLD · NVDA</button>
+    <button type="button" class="chip" data-preset="squeeze">SQUEEZE · GME</button>
+  </div>
+  <div style="flex: 1;"></div>
+  <div class="belief">
+    <span class="eyebrow">MM BELIEF</span>
+    <span class="val" id="beliefLabel">—</span>
+    <span class="mono" style="font-size: 11px; color: var(--ink-5);">vs</span>
+    <span class="eyebrow">TRUTH</span>
+    <span class="val truth" id="truthLabel">—</span>
+    <span class="badge" id="matchHint">—</span>
+  </div>
+</div>
+
+<!-- ===================== BODY ===================== -->
+<div class="body3">
+
+  <!-- ---------- LEFT RAIL: controls ---------- -->
+  <aside class="rail left om-scroll">
+
+    <div class="sec-head">CONTRACT</div>
+    <div class="sec-body">
+      <div class="field">
+        <div class="top">
+          <label for="S0">Spot S<sub>0</sub></label>
+          <input class="num" id="S0" name="S0" type="number" step="1" />
+        </div>
+        <input type="range" data-for="S0" min="20" max="300" step="1" />
+      </div>
+      <div class="field">
+        <div class="top">
+          <label for="K">Strike K</label>
+          <input class="num" id="K" name="K" type="number" step="1" />
+        </div>
+        <input type="range" data-for="K" min="20" max="300" step="1" />
+      </div>
+      <div class="field">
+        <div class="top">
+          <label for="T">Maturity T <span class="unit">yr</span></label>
+          <input class="num" id="T" name="T" type="number" step="0.05" />
+        </div>
+        <input type="range" data-for="T" min="0.05" max="2" step="0.05" />
+        <div class="ticks"><span>0.05</span><span id="tDays">— trading days</span><span>2.00</span></div>
+      </div>
+      <div class="field-row" style="grid-template-columns: 1fr 84px;">
+        <span>Type</span>
+        <div class="segs" data-group="option_type">
+          <button type="button" class="seg on" data-val="call">C</button>
+          <button type="button" class="seg" data-val="put">P</button>
+        </div>
+      </div>
+      <div class="note">rolling contract · constant T each tick</div>
+    </div>
+
+    <div class="sec-head ruled">TRUE DYNAMICS</div>
+    <div class="sec-body">
+      <div class="field" style="gap: 4px;">
+        <label for="path_model">Path model</label>
+        <select class="sel truth" id="path_model" name="path_model">
+          <option value="gbm">GBM</option>
+          <option value="merton">MERTON JUMP-DIFFUSION</option>
+          <option value="historical_replay">HISTORICAL REPLAY</option>
+          <option value="historical_bootstrap">HISTORICAL BOOTSTRAP</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="top">
+          <label for="mu">Drift μ</label>
+          <input class="num" id="mu" name="mu" type="number" step="0.01" />
+        </div>
+        <input type="range" data-for="mu" min="-0.5" max="0.5" step="0.01" />
+      </div>
+      <div class="field">
+        <div class="top">
+          <label for="sigma">True vol σ</label>
+          <input class="num" id="sigma" name="sigma" type="number" step="0.01" />
+        </div>
+        <input type="range" data-for="sigma" min="0.05" max="1.5" step="0.01" />
+      </div>
+
+      <div class="subgroup" data-modes="merton">
+        <div class="field">
+          <div class="top">
+            <label for="lam">Jump λ <span class="unit">/yr</span></label>
+            <input class="num" id="lam" name="lam" type="number" step="0.25" />
+          </div>
+          <input type="range" data-for="lam" min="0" max="12" step="0.25" />
+        </div>
+        <div class="field">
+          <div class="top">
+            <label for="jump_mean">Jump mean μ<sub>j</sub></label>
+            <input class="num" id="jump_mean" name="jump_mean" type="number" step="0.005" />
+          </div>
+          <input type="range" data-for="jump_mean" min="-0.3" max="0.2" step="0.005" />
+        </div>
+        <div class="field">
+          <div class="top">
+            <label for="jump_std">Jump vol σ<sub>j</sub></label>
+            <input class="num" id="jump_std" name="jump_std" type="number" step="0.005" />
+          </div>
+          <input type="range" data-for="jump_std" min="0" max="0.5" step="0.005" />
+        </div>
+        <div class="note tight" id="jumpK">mean jump size k = — · compensated drift</div>
+      </div>
+
+      <div class="subgroup" data-modes="historical_replay historical_bootstrap">
+        <div class="field" style="gap: 4px;">
+          <label for="security">Security</label>
+          <select class="sel" id="security" name="security"></select>
+        </div>
+        <div class="meta-line">
+          <span id="secRange">—</span><span id="secStats">—</span>
+        </div>
+        <div class="field-row date" data-modes="historical_replay">
+          <label for="start_date">Start date</label>
+          <input class="date" id="start_date" name="start_date" type="date" />
+        </div>
+        <div class="field" data-modes="historical_bootstrap">
+          <div class="top">
+            <label for="block_len">Mean block <span class="unit">d</span></label>
+            <input class="num" id="block_len" name="block_len" type="number" step="1" />
+          </div>
+          <input type="range" data-for="block_len" min="1" max="120" step="1" />
+        </div>
+        <div class="field-row wide2">
+          <span>Vol mode</span>
+          <div class="segs" data-group="vol_mode">
+            <button type="button" class="seg on" data-val="actual">ACTUAL</button>
+            <button type="button" class="seg" data-val="rescale">RESCALE</button>
+          </div>
+        </div>
+        <div class="note inset" id="empNote"></div>
+      </div>
+    </div>
+
+    <div class="sec-head ruled">PRICING · MM BELIEF</div>
+    <div class="sec-body">
+      <div class="field-row wide">
+        <span>Model</span>
+        <div class="segs" data-group="pricing_model">
+          <button type="button" class="seg on" data-val="black_scholes">B–S</button>
+          <button type="button" class="seg" data-val="merton">MERTON</button>
+        </div>
+      </div>
+      <div class="field-row">
+        <label for="r">Rate r</label>
+        <input class="num full" id="r" name="r" type="number" step="0.005" />
+      </div>
+      <div class="field-row">
+        <label for="q">Div yield q</label>
+        <input class="num full" id="q" name="q" type="number" step="0.005" />
+      </div>
+      <div class="field-row">
+        <label for="pricing_sigma">MM vol σ<sub>mm</sub></label>
+        <input class="num full dim" id="pricing_sigma" name="pricing_sigma" type="number" step="0.01" placeholder="= σ" />
+      </div>
+    </div>
+
+    <div class="sec-head ruled">MARKET MAKING</div>
+    <div class="sec-body">
+      <div class="field-row">
+        <label for="half_spread">Half spread</label>
+        <input class="num full accent" id="half_spread" name="half_spread" type="number" step="0.05" />
+      </div>
+      <div class="field-row">
+        <label for="quote_size">Quote size</label>
+        <input class="num full" id="quote_size" name="quote_size" type="number" step="1" />
+      </div>
+      <div class="field-row">
+        <label for="fill_intensity">Fill intensity</label>
+        <input class="num full" id="fill_intensity" name="fill_intensity" type="number" step="0.05" />
+      </div>
+
+      <!-- Not in the designer's file: added because a mispriced desk shows NO
+           systematic loss at flow_skew = 0. See architecture.md §6.2. -->
+      <div class="field">
+        <div class="top">
+          <label for="flow_skew">Flow skew</label>
+          <input class="num" id="flow_skew" name="flow_skew" type="number" step="0.25" min="-1" max="1" />
+        </div>
+        <input type="range" data-for="flow_skew" min="-1" max="1" step="0.05" />
+        <div class="ticks"><span>−1 · hit bid</span><span>0 · balanced</span><span>+1 · lift ask</span></div>
+      </div>
+      <div class="note" id="skewNote"></div>
+      <div class="note" id="fillNote">p(fill) = — · expected fills —</div>
+    </div>
+
+    <div class="sec-head ruled">SIMULATION</div>
+    <div class="sec-body">
+      <div class="field-row">
+        <label for="hedge_steps">Hedge steps</label>
+        <input class="num full" id="hedge_steps" name="hedge_steps" type="number" step="2" />
+      </div>
+      <div class="field-row">
+        <label for="n_steps">Quoting ticks</label>
+        <input class="num full" id="n_steps" name="n_steps" type="number" step="10" />
+      </div>
+      <div class="field-row">
+        <label for="horizon">Horizon <span class="unit">yr</span></label>
+        <input class="num full" id="horizon" name="horizon" type="number" step="0.25" />
+      </div>
+      <div class="field-row">
+        <label for="seed">Seed</label>
+        <input class="num full" id="seed" name="seed" type="number" step="1" placeholder="random" />
+      </div>
+      <div class="field-row">
+        <label for="speed">Replay <span class="unit">ms/tick</span></label>
+        <input class="num full muted" id="speed" type="number" step="4" value="14" />
+      </div>
+      <div class="note" id="seedNote"></div>
+    </div>
+  </aside>
+
+  <!-- ---------- MAIN ---------- -->
+  <main class="main om-scroll">
+
+    <!-- ===== simulation tab ===== -->
+    <div id="tab-sim" style="display: grid; grid-template-rows: 60px minmax(0, 1fr); min-height: 0; height: 100%;">
+      <div class="statstrip" id="statStrip"></div>
+
+      <div style="display: grid; grid-template-rows: minmax(250px, 1fr) minmax(250px, 1fr); min-height: 0;">
+
+        <section style="display: grid; grid-template-rows: 30px minmax(0, 1fr); border-bottom: 1px solid var(--line); min-height: 0;">
+          <div class="panelhead">
+            <span>UNDERLYING &amp; TWO-SIDED QUOTE</span>
+            <div class="spacer"></div>
+            <div class="legend"><span class="swatch" style="background: var(--truth);"></span><span>SPOT</span></div>
+            <div class="legend"><span class="swatch" style="background: var(--accent);"></span><span>BID</span></div>
+            <div class="legend"><span class="swatch" style="background: var(--loss);"></span><span>ASK</span></div>
+            <div class="legend"><span class="swatch" style="background: var(--model);"></span><span>MODEL FV</span></div>
+            <span class="hint">│ dual scale: spot L · option R</span>
+          </div>
+          <div class="plot" id="priceChart">
+            <svg viewBox="0 0 1000 320" preserveAspectRatio="none">
+              <line x1="0" y1="0.5" x2="1000" y2="0.5" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="80" x2="1000" y2="80" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="160" x2="1000" y2="160" stroke="#dee4ec" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="240" x2="1000" y2="240" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="319.5" x2="1000" y2="319.5" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <path id="bandPath" d="" fill="rgba(37,99,201,0.10)" stroke="none"></path>
+              <path id="askPath" d="" fill="none" stroke="#c2413c" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+              <path id="bidPath" d="" fill="none" stroke="#2563c9" stroke-width="1" vector-effect="non-scaling-stroke"></path>
+              <path id="modelPath" d="" fill="none" stroke="#5e6a79" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"></path>
+              <path id="spotPath" d="" fill="none" stroke="#0b3a7a" stroke-width="1.6" vector-effect="non-scaling-stroke"></path>
+              <line id="priceCursor" x1="0" y1="0" x2="0" y2="320" stroke="#93a2b8" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+            </svg>
+            <div class="axis-l" id="spotAxis"><span></span><span></span><span></span><span></span></div>
+            <div class="axis-r" id="quoteAxis"><span></span><span></span><span></span><span></span></div>
+            <div class="corner l">t = 0.00</div>
+            <div class="corner r">t = <span id="horizonLabel">—</span> yr</div>
+          </div>
+        </section>
+
+        <section style="display: grid; grid-template-rows: 30px minmax(0, 1fr); min-height: 0;">
+          <div class="panelhead">
+            <span>CUMULATIVE P/L · THREE CURVES</span>
+            <div class="spacer"></div>
+            <div class="legend"><span class="swatch" style="background: var(--accent);"></span><span>REALIZED</span></div>
+            <div class="legend"><span class="swatch dashed" style="border-color: var(--model);"></span><span>EDGE · MODEL</span></div>
+            <div class="legend"><span class="swatch dashed" style="border-color: var(--truth);"></span><span>EDGE · TRUTH</span></div>
+          </div>
+          <div class="plot" id="pnlChart">
+            <svg viewBox="0 0 1000 320" preserveAspectRatio="none">
+              <line x1="0" y1="80" x2="1000" y2="80" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="160" x2="1000" y2="160" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <line x1="0" y1="240" x2="1000" y2="240" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <line id="zeroLine" x1="0" y1="160" x2="1000" y2="160" stroke="#b9c4d4" stroke-width="1" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"></line>
+              <path id="truthBandPath" d="" fill="rgba(11,58,122,0.10)" stroke="none"></path>
+              <path id="edgeTruthPath" d="" fill="none" stroke="#0b3a7a" stroke-width="1.2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"></path>
+              <path id="edgeModelPath" d="" fill="none" stroke="#5e6a79" stroke-width="1.2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"></path>
+              <path id="realizedPath" d="" fill="none" stroke="#2563c9" stroke-width="1.8" vector-effect="non-scaling-stroke"></path>
+              <line id="pnlCursor" x1="0" y1="0" x2="0" y2="320" stroke="#93a2b8" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+            </svg>
+            <div class="axis-l" id="pnlAxis"><span></span><span></span><span></span><span></span></div>
+            <div class="readout">
+              <span class="lbl">MISPRICING · MODEL FV − TRUTH FV</span>
+              <span class="val" id="gapValue">—</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- ===== distributions tab ===== -->
+    <div id="tab-dist" class="distgrid" hidden>
+      <div class="panelhead">
+        <span>TERMINAL RETURN DISTRIBUTION · SHARED BINS</span>
+        <div class="spacer"></div>
+        <div class="legend"><span class="swatch box" style="background: rgba(11,58,122,0.26); border: 1px solid #0b3a7a;"></span><span>GBM</span></div>
+        <div class="legend"><span class="swatch box" style="background: rgba(123,135,151,0.26); border: 1px solid #5e6a79;"></span><span>MERTON</span></div>
+        <div class="legend" id="empLegend" hidden><span class="swatch box" style="background: rgba(37,99,201,0.22); border: 1px solid #2563c9;"></span><span id="empLegendName">EMPIRICAL</span></div>
+        <button type="button" class="chip" id="distRunBtn">RESAMPLE</button>
+      </div>
+      <div class="plot" style="min-height: 380px;">
+        <svg viewBox="0 0 1000 400" preserveAspectRatio="none">
+          <line x1="0" y1="100" x2="1000" y2="100" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+          <line x1="0" y1="200" x2="1000" y2="200" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+          <line x1="0" y1="300" x2="1000" y2="300" stroke="#e4e9ef" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+          <line x1="0" y1="399" x2="1000" y2="399" stroke="#c0cbda" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+          <g id="histBars"></g>
+          <line id="zeroReturn" x1="0" y1="0" x2="0" y2="400" stroke="#93a2b8" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"></line>
+        </svg>
+        <div class="corner l" id="histLo">—</div>
+        <div class="corner r" id="histHi">—</div>
+        <div class="corner tl" id="histPathsLabel">—</div>
+      </div>
+      <div class="disttable">
+        <div class="distrow head">
+          <span>MODEL</span><span>MEAN</span><span>STD</span><span>SKEW</span><span>EX KURT</span><span>WORST</span><span>BEST</span><span>VAR 1%</span>
+        </div>
+        <div id="distRows"></div>
+        <div class="note" style="padding: 8px 14px; line-height: 1.6;">Draws are not paired — each histogram carries independent Monte Carlo error. Axis range trimmed to pooled 0.3–99.7 pct; tail mass is reported in WORST and VAR 1%.</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ---------- RIGHT RAIL ---------- -->
+  <aside class="rail right om-scroll">
+    <div class="sec-head">VERDICT</div>
+    <div class="verdict">
+      <div class="title"><i id="verdictDot"></i><b id="verdictTitle">—</b></div>
+      <p id="verdictBody">Run a simulation to see the post-mortem.</p>
+      <div class="bigpair">
+        <div>
+          <span class="lbl">AVG REALIZED EDGE</span>
+          <span class="val" id="avgEdgeBig">—</span>
+        </div>
+        <div>
+          <span class="lbl">QUOTED HALF SPREAD</span>
+          <span class="val" id="halfSpreadBig">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec-head">RUN SUMMARY</div>
+    <div id="summaryRows"></div>
+
+    <div class="sec-head split"><span>FILL BLOTTER</span><span>REALIZED / CONTRACT</span></div>
+    <div id="blotter"></div>
+  </aside>
+</div>
+
+<!-- ===================== FOOTER ===================== -->
+<footer class="footer">
+  <span>COMPUTE ONCE · REPLAY CLIENT-SIDE</span>
+  <span class="pipe">│</span>
+  <span>TRUTH SOURCE <span id="truthSource">—</span></span>
+  <span class="pipe">│</span>
+  <span>TICK <span id="tickLabel">—</span></span>
+  <span class="spacer"></span>
+  <span>EDUCATIONAL SIMULATOR · NOT INVESTMENT ADVICE</span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
